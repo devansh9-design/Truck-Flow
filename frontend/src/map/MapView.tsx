@@ -1,4 +1,5 @@
 import 'maplibre-gl/dist/maplibre-gl.css'
+import { primaryStyle, useBasemap } from './useBasemap'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Layer,
@@ -24,7 +25,6 @@ import { useTimeFormatter, useUi } from '../store/ui'
 // deck.gl is only needed once a heatmap exists: load it on demand so it is not parsed at startup.
 const HeatmapOverlay = lazy(() => import('./HeatmapOverlay').then((m) => ({ default: m.HeatmapOverlay })))
 
-const STYLE_URL = import.meta.env.VITE_MAP_STYLE_URL || 'https://tiles.openfreemap.org/styles/liberty'
 const US_VIEW = { longitude: -98.5, latitude: 39.5, zoom: 3.4 }
 const INTERACTIVE = ['route-hit', 'other-checkpoints-hit']
 
@@ -53,6 +53,7 @@ function findCheckpoint(routes: Route[], id: string | null) {
 
 export function MapView({ data, heat, alerts, bottomInset = 0, you }: Props) {
   const mapRef = useRef<MapRef>(null)
+  const basemap = useBasemap(mapRef)
   const selectedRouteId = useUi((s) => s.selectedRouteId)
   const selectedCheckpointId = useUi((s) => s.selectedCheckpointId)
   const selectRoute = useUi((s) => s.selectRoute)
@@ -166,7 +167,8 @@ export function MapView({ data, heat, alerts, bottomInset = 0, you }: Props) {
       ref={mapRef}
       mapLib={maplibregl}
       initialViewState={US_VIEW}
-      mapStyle={STYLE_URL}
+      mapStyle={primaryStyle}
+      {...basemap.events}
       interactiveLayerIds={data ? INTERACTIVE : []}
       onClick={onClick}
       onMouseMove={onMove}
@@ -179,6 +181,24 @@ export function MapView({ data, heat, alerts, bottomInset = 0, you }: Props) {
       style={{ width: '100%', height: '100%' }}
       attributionControl={{ compact: true }}
     >
+      {basemap.message && (
+        <div className="absolute left-1/2 top-3 z-10 -translate-x-1/2 rounded-lg bg-white/95 p-2 text-center text-xs text-slate-800 shadow">
+          <span role="status">{basemap.message}</span>
+          {basemap.message === 'Backup map active' && (
+            <a
+              className="block text-[10px] underline md:hidden"
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noreferrer"
+            >
+              © OpenStreetMap contributors
+            </a>
+          )}
+          <button type="button" onClick={basemap.reload} className="block mx-auto font-semibold text-sky-800 underline">
+            Reload map
+          </button>
+        </div>
+      )}
       <NavigationControl position="top-right" showCompass={false} />
       <ScaleControl position="top-right" unit={units === 'metric' ? 'metric' : 'imperial'} />
 
