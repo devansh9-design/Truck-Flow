@@ -1,10 +1,30 @@
-# Weather-Aware Truck Routing
+# Truck Flow · Weather-aware truck routing
 
-Plan a truck trip and see which route is safest in the weather the truck will actually drive into.
+Truck Flow compares truck routes using the weather forecast **for the hour the truck reaches each checkpoint**. A faster route can rank lower if it puts the driver in severe weather for more miles.
 
-Enter an origin, destination, departure time and load. The app finds three truck routes, places checkpoints along each one, and looks up the forecast for the hour the truck reaches each checkpoint. It rates every checkpoint Low, Moderate, High, Severe or No Travel, then ranks the routes, safest first. A heatmap with a 0–48 h slider shows how the weather moves along the corridor after departure.
+[**Open the live demo**](https://truck-flow-psi.vercel.app) · [Architecture](docs/architecture.md) · [Test strategy](docs/Testing%20strategy.md) · [Benchmarks](docs/performance-results.md)
 
-**Live app:** [truck-flow-psi.vercel.app](https://truck-flow-psi.vercel.app). The free servers sleep when idle, so the first load can take about a minute. **Try an example** on the form runs Denver → Salt Lake City in one click.
+Choose **Try an example: Denver → Salt Lake City**. No account is required. The first request can take about a minute while the free servers wake up. Select a route, then click a checkpoint to see which conditions determined its risk rating.
+
+## Why the fastest route can rank last
+
+In this [recorded Denver → Salt Lake City trip](frontend/e2e/fixtures/analyze.json), Route C adds about 88 minutes compared with Route A but avoids 75 miles of moderate weather risk. All three routes had zero miles rated High or worse, so average risk decided the ranking.
+
+| Rank | Route | Drive time | Moderate risk | Average risk (1–5) |
+| --- | --- | ---: | ---: | ---: |
+| 1 | **C · Recommended** | 9 h 35 min | 0 mi | 1.00 |
+| 2 | B | 8 h 47 min | 50 mi | 1.10 |
+| 3 | A · Fastest | 8 h 08 min | 75 mi | 1.14 |
+
+The live demo uses current forecasts, so its recommendation can change with departure time.
+
+## How it works
+
+- **React + TypeScript** render the routes with MapLibre and a 48-hour weather overlay with deck.gl.
+- **Django** requests truck routes from HERE, calculates arrival times and sends checkpoints to a separate Flask risk service.
+- **Flask** matches checkpoints to hourly forecasts and applies wind, precipitation and load rules. Shared Pydantic models define the contract between services.
+
+In a [local Chicago → Denver benchmark](docs/performance-results.md), comparing three routes with 139 checkpoints took **2.4 seconds with a warm cache** and **4.3 seconds with a cold cache**. Both runs included live provider calls.
 
 ## Features
 

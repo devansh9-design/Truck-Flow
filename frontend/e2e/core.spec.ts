@@ -155,3 +155,16 @@ test.describe('Accessibility (I4)', () => {
     await expect(card).toHaveAttribute('aria-pressed', 'true')
   })
 })
+
+test('status recovers automatically after a cold start', async ({ page }) => {
+  await mockBackend(page)
+  // Only the first health response is down. The standard mock serves subsequent checks.
+  await page.route(
+    '**/api/health',
+    (route) => route.fulfill({ json: { status: 'ok', risk_engine: 'down', time: new Date().toISOString() } }),
+    { times: 1 },
+  )
+  await page.goto('/')
+  await expect(page.getByText('Risk engine down')).toBeVisible()
+  await expect(page.getByText('Services ready')).toBeVisible({ timeout: 18_000 })
+})
