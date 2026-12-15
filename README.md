@@ -216,4 +216,4 @@ Full request and response shapes, error codes and rate limits are in [docs/API c
 - Routing, geocoding and place suggestions: [HERE](https://www.here.com/)
 - Forecasts: [Open-Meteo](https://open-meteo.com/)
 - US weather alerts: [National Weather Service](https://www.weather.gov/documentation/services-web-api)
-- Map tiles: [OpenFreeMap](https://openfreemap.org/), © OpenStreetMap contributors
+- Map tiles: [OpenFreeMap](https://openfreemap.org/) with [OpenStreetMap standard tiles](https://www.openstreetmap.org/copyright) as a fallback. © OpenStreetMap contributors.
