@@ -10,6 +10,10 @@ export const useHealth = () =>
   useQuery({
     queryKey: ['health'],
     queryFn: getHealth,
+    // A sleeping engine returns HTTP 200 with "down", so network retries do not run.
+    // Recheck for about a minute, then leave the manual Retry button available.
+    refetchInterval: ({ state }) =>
+      state.status === 'success' && state.data?.risk_engine === 'down' && state.dataUpdateCount <= 6 ? 10_000 : false,
     retry: 3,
     retryDelay: (n) => Math.min(2000 * 2 ** n, 15000),
     staleTime: 5 * 60 * 1000,
